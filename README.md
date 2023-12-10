@@ -1,2 +1,2 @@
 # Odoo-BMD
-# Hier steht mein Text.
+Hier steht mein Text.
