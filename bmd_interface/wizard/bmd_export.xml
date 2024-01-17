@@ -7,7 +7,8 @@
                 <group>
                     <field name="period_date_from"/>
                     <field name="period_date_to"/>
-                    <field name="company"/>
+                    <field name="company" options="{'no_quick_create':True,'no_create_edit':True,'no_open': True,}"/>
+                    <field name="documents"/>
                 </group>
                 <footer>
                     <button string="Export" name="execute" type="object" class="btn-primary"/>
@@ -23,10 +24,11 @@
         <field name="target">new</field>
     </record>
 
+
     <menuitem id="bmd_export"
               name="BMD-Export"
               action="account_export_to_bmd_window"
-              parent="account.menu_finance"
+              parent="account.menu_finance_entries_actions"
               sequence="100"
               groups="account.group_account_readonly,account.group_account_invoice"/>
 
