@@ -192,6 +192,7 @@ class AccountBmdExport(models.TransientModel):
             return date.strftime('%d.%m.%Y')
 
         buchsymbol_mapping = {'sale': 'AR', 'purchase': 'ER', 'general': 'SO', 'cash': 'KA', 'bank': 'BK'}
+        buchsymbol_mapping_AR_ER = {'out_invoice': 'AR', 'in_invoice': 'ER', 'out_refund': 'GU', 'in_refund': 'GU'}
         journal_items = self.env['account.move.line'].search([])
         date_form = self.env['account.bmd'].search([])[-1]
         result_data = []
@@ -234,6 +235,9 @@ class AccountBmdExport(models.TransientModel):
 
             buchsymbol = buchsymbol_mapping.get(line.journal_id.type, '')
 
+            if buchsymbol == 'AR' or buchsymbol == 'ER':
+                buchsymbol = buchsymbol_mapping_AR_ER.get(line.move_id.move_type, '')
+
             if haben_buchung:
                 betrag = -line.credit  # Haben Buchungen müssen negativ sein
             else:
@@ -254,6 +258,14 @@ class AccountBmdExport(models.TransientModel):
                 temp_gkonto = gkonto
                 gkonto = konto
                 konto = temp_gkonto
+
+            if buchsymbol == 'ER':
+                buchcode = '2'
+            elif buchsymbol == 'AR':
+                buchcode = '1'
+
+            if buchsymbol == 'ER' or buchsymbol == 'AR' or buchsymbol == 'GU':
+                betrag = line.price_total
 
             buchungszeile = line.move_id
 
@@ -294,13 +306,17 @@ class AccountBmdExport(models.TransientModel):
 
         #self.checkpoint("Finished journal_items loop")
         # Remove tax lines and haben buchung
+        return_data = []
+        seen_move_ids = set()
         for data in result_data:
-            for check_data in result_data:
-                if (data['buchsymbol'] == 'ER' or data['buchsymbol'] == 'AR') and data['buchungszeile'] == check_data[
-                    'buchungszeile'] and data['prozent'] and not check_data['prozent']:
-                    result_data.remove(check_data)
+            if data['move_id'] not in seen_move_ids and (
+                    data['buchsymbol'] in ('ER', 'AR', 'GU') or data['prozent'] == '0,0' or data['prozent'] == ''):
+                return_data.append(data)
+                seen_move_ids.add(data['move_id'])
+            elif data['move_id'] == '':
+                return_data.append(data)
 
-        return result_data
+        return return_data
 
     # Exports the documents
     def export_attachments(self):
