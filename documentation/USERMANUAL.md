@@ -21,7 +21,7 @@ folgende Informationen mitgegeben werden:
 * **Mandant:** Firma, für welche die Finanzbuchhaltung exportiert werden soll
 * **Dokumente ausgeben?** Ob die Belege zu den dazugehörigen Kontobewegungen angehängt werden soll
 
-![image](images/popup_window_filled.png)
+![image](images/popup_window_.png)
 
 Nach Betätigung des `EXPORT`-Buttons, wird der Export-Prozess gestartet und über den Webbrowser gedownloadet.
 
