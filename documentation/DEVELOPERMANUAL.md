@@ -18,7 +18,7 @@ Das Manifest für das BMD-Addon beinhaltet folgende Attribute:
 ## wizard
 
 ### `bmd_export.xml`
-![image](images/popup_window.png)
+![image](images/popup_window_.png)
 Dieses File beschreibt, wie das Pop-up-Fenster aussieht, in welchem der BMD-Export initiiert wird. Die enthält folgende 
 `fields`:
 * `period_date_from`: Datepicker zur Auswahl, mit welchem Datum der Beobachtungszeitraum des BMD-Exports beginnt
