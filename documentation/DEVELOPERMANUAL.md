@@ -68,7 +68,28 @@ Diese Methode iteriert über alle Partner (Kunden & Lieferanten) und gibt die **
 
 ##### `get_account_movements`
 Diese Methode iteriert über alle Journal-Elemente, unterscheidet zwischen Ausgangsrechnungen, Eingangsrechnungen,
-Fremdwährungsbuchungen, Bankkonto- & Kassenbuchungen und Sonderbuchungen. Alle Beträge werden noch einmal kaufmännisch
+Fremdwährungsbuchungen, Bankkonto- & Kassenbuchungen und Sonderbuchungen. 
+Hier geschieht auch das Mapping der Buchungssymbole:
+
+| Odoo-Buchungssymbol | BMD-Buchungssymbol |
+|---------------------|--------------------|
+| `sale`              | `AR`               |
+| `purchase`          | `ER`               |
+| `general`           | `SO`               |
+| `cash`              | `KA`               |
+| `bank`              | `BK`               |
+
+Und noch ein gesondertes Mapping für Eingangs- und Ausgangsrechnungen:
+
+| Odoo-Buchungssymbol | BMD-Buchungssymbol |
+|---------------------|--------------------|
+| `out_invoice`       | `AR`               |
+| `in_invoice`        | `ER`               |
+| `out_refund`        | `GU`               |
+| `in_refund`         | `EG`               |
+
+
+Alle Beträge werden noch einmal kaufmännisch
 gerundet und Beleg-Informationen werden angehängt. Am Ende werden die **Bewegungszeilen** als Array zurückgegeben.
 
 ##### `export_attachments`
