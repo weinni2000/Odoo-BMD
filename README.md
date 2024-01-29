@@ -10,7 +10,7 @@ Das Odoo-BMD-Addon stellt eine Export-Methode zur Verfügung, um die Finanzbuchh
 Format zu exportieren.
 
 ## Benutzerhandbuch
-Ein [Benutzerhandbuch](documentation/USERMANUAL.md), wie das BMD-Addon für Odoo zu installieren ist und wie es verwendet wird
+Ein [Benutzerhandbuch](documentation/USERMANUAL.md), wie das BMD-Addon für Odoo 16 zu installieren ist und wie es verwendet wird
 
 ## Entwicklerhandbuch
 Ein [Entwicklerhandbuch](documentation/DEVELOPERMANUAL.md), wie die Logik des BMD-Addons aufgebaut ist. 
