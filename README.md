@@ -6,7 +6,7 @@ Funktionen, die auf die Bedürfnisse moderner Betriebswirtschaft zugeschnitten s
 
 Das BMD ist österreichischer Marktführer bei Steuerberatern.
 
-Das Odoo-BMD-Addon bietet eine Export-Methode zur Verfügung, um die Finanzbuchhaltung aus Odoo in ein für BMD lesbares 
+Das Odoo-BMD-Addon stellt eine Export-Methode zur Verfügung, um die Finanzbuchhaltung aus Odoo 16 in ein für BMD lesbares 
 Format zu exportieren.
 
 ## Benutzerhandbuch
