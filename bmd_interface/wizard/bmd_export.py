@@ -162,7 +162,6 @@ class AccountBmdExport(models.TransientModel):
         journal_items = self.get_account_movements()
         date_form = self.env['account.bmd'].search([])[-1]
         accounts = []
-
         customers = self.env['res.partner'].search([])
 
         for line in journal_items:

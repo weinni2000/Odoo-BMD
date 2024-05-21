@@ -1,6 +1,6 @@
 {
     'name': 'BMD-Export',
-    'version': '1.0',
+    'version': '17.0',
     'author': 'it-fact GmbH',
     'website': 'https://it-fact.com',
     'category': 'Accounting',
@@ -9,7 +9,7 @@
     'description': """
         Export von Daten für BMD
     """,
-    'depends': ['base','account'],
+    'depends': ['base', 'account'],
     'data': [
         'wizard/bmd_export.xml',
         'security/ir.model.access.csv'
