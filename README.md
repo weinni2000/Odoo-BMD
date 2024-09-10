@@ -16,4 +16,4 @@ Ein [Benutzerhandbuch](documentation/USERMANUAL.md), wie das BMD-Addon für Odoo
 Ein [Entwicklerhandbuch](documentation/DEVELOPERMANUAL.md), wie die Logik des BMD-Addons aufgebaut ist. 
 
 ## Licenses
-Dieses Repository ist nach der [LPGL-3.0](LICENSE) lizenziert.
+Dieses Repository ist nach der [Odoo Proprietary License v1.0](LICENSE) lizenziert.
