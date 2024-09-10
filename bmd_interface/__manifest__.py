@@ -1,14 +1,12 @@
+# -*- coding: utf-8 -*-
+# Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'BMD-Export',
-    'version': '17.0',
     'author': 'it-fact GmbH',
     'website': 'https://it-fact.com',
     'category': 'Accounting',
     'summary': 'Export von Daten für BMD',
     'application': True,
-    'description': """
-        Export von Daten für BMD
-    """,
     'depends': ['base', 'account'],
     'data': [
         'wizard/bmd_export.xml',

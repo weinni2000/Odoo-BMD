@@ -166,7 +166,7 @@ class AccountBmdExport(models.TransientModel):
 
         for line in journal_items:
             for customer in customers:
-                if customer.id == line['partner_id']:
+                if customer.id == line['partner_id'] and customer not in accounts:
                     accounts.append(customer)
 
         # Write to the CSV file
@@ -184,14 +184,14 @@ class AccountBmdExport(models.TransientModel):
                     'Webseite': customer.website if customer.website else '',
                     'UID-Nummer': customer.vat if customer.vat else '',
                     'Land': customer.state_id.code if customer.state_id else '', })
-            writer.writerow({
-                    'Konto-Nr': customer.property_account_payable_id.code if customer.property_account_payable_id else '',
-                    'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
-                    'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
-                    'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
-                    'Webseite': customer.website if customer.website else '',
-                    'UID-Nummer': customer.vat if customer.vat else '',
-                    'Land': customer.state_id.code if customer.state_id else '', })
+            # writer.writerow({
+            #         'Konto-Nr': customer.property_account_payable_id.code if customer.property_account_payable_id else '',
+            #         'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
+            #         'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
+            #         'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
+            #         'Webseite': customer.website if customer.website else '',
+            #         'UID-Nummer': customer.vat if customer.vat else '',
+            #         'Land': customer.state_id.code if customer.state_id else '', })
 
 
         return customer_buffer.getvalue()
@@ -298,17 +298,27 @@ class AccountBmdExport(models.TransientModel):
             if buchsymbol == 'ER' and line.move_id.currency_id != line.company_id.currency_id:
                 fwbetrag = -line.amount_currency
                 betrag = line.move_id.amount_total_signed
+                buchcode = '2'
                 steuer = -line.move_id.amount_tax_signed
                 fwsteuer = line.move_id.amount_tax
                 waehrung = line.move_id.currency_id.name
 
             #special logic for BKs and KAs
             if buchsymbol == 'BK' or buchsymbol == 'KA':
-                if line.matching_number == False:
-                    continue
+                if line.debit > 0:
+                    buchcode = 1
+                    haben_buchung = False
                 else:
-                    konto = line.account_id.code
-                    gkonto = line.payment_id.outstanding_account_id.code
+                    buchcode = 2
+                    haben_buchung = True
+
+                if haben_buchung:
+                    betrag = -line.credit  # Haben Buchungen müssen negativ sein
+                else:
+                    betrag = line.debit
+
+                konto = line.account_id.code
+                gkonto = line.payment_id.outstanding_account_id.code
 
             #special logic for SOs
             if buchsymbol == 'SO':
