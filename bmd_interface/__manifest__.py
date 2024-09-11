@@ -7,6 +7,7 @@
     'category': 'Accounting',
     'summary': 'Export von Daten für BMD',
     'application': True,
+    'license': 'OPL-1',
     'depends': ['base', 'account'],
     'data': [
         'wizard/bmd_export.xml',
