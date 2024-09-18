@@ -64,10 +64,6 @@ def sanitize_filename(filename):
 def replace_dot_with_comma(value):
     return str(value).replace('.',',')
 
-
-
-
-
 class AccountBmdExport(models.TransientModel):
     _name = 'account.bmd'
     _description = 'BMD Export'
@@ -463,8 +459,42 @@ class AccountBmdExport(models.TransientModel):
                               entryContent)
             self.checkpoint("Buchungszeilen written to zip, start Dokumente")
             if date_form.documents is True:
+                attachment_counter = {}
                 for att in self.export_attachments():
-                    zip_file.writestr(sanitize_filename(att.name), base64.b64decode(att.datas))
+                    # Fetch the invoice name from account.move
+                    invoice_record = self.env['account.move'].search([('id', '=', att.res_id)])
+                    invoice_id = invoice_record.name if invoice_record else 'no_invoice_id'
+
+                    # Extract the base name (without extension) of the attachment
+                    if '.' in att.name:
+                        name, ext = att.name.rsplit('.', 1)
+                    else:
+                        name, ext = att.name, ''  # No extension case
+
+                    # Create a unique key for this invoice and attachment name (base)
+                    attachment_key = (invoice_id, name)
+
+                    # Initialize or increment the count for the current invoice and attachment name
+                    if attachment_key not in attachment_counter:
+                        attachment_counter[attachment_key] = 1
+                    else:
+                        attachment_counter[attachment_key] += 1
+
+                    # Add numbering to the filename only if there are duplicates
+                    attachment_count = attachment_counter[attachment_key]
+                    if attachment_count > 1:
+                        if ext:
+                            attachment_filename = f"{name}_{attachment_count-1}_{invoice_id}.{ext}"
+                        else:
+                            attachment_filename = f"{name}_{attachment_count-1}_{invoice_id}"
+                    else:
+                        # No numbering if this is the first occurrence
+                        if ext:
+                            attachment_filename = f"{name}_{invoice_id}.{ext}"
+                        else:
+                            attachment_filename = f"{name}_{invoice_id}"
+                    # Write the attachment to the zip
+                    zip_file.writestr(sanitize_filename(attachment_filename), base64.b64decode(att.datas))
             self.checkpoint("Dokumente written to zip, start closing")
         zip_buffer.seek(0)
         self.checkpoint("Finished combining to zip")
