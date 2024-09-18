@@ -6,6 +6,9 @@ import zipfile
 import math
 import time
 
+import logging
+_logger = logging.getLogger(__name__)
+
 from odoo.exceptions import ValidationError
 from odoo.http import request
 from datetime import datetime
@@ -463,7 +466,7 @@ class AccountBmdExport(models.TransientModel):
                 for att in self.export_attachments():
                     # Fetch the invoice name from account.move
                     invoice_record = self.env['account.move'].search([('id', '=', att.res_id)])
-                    invoice_id = invoice_record.name if invoice_record else 'no_invoice_id'
+                    invoice_id = invoice_record.name.replace('/', '_') if invoice_record else 'no_invoice_id'
 
                     # Extract the base name (without extension) of the attachment
                     if '.' in att.name:
@@ -475,24 +478,18 @@ class AccountBmdExport(models.TransientModel):
                     attachment_key = (invoice_id, name)
 
                     # Initialize or increment the count for the current invoice and attachment name
-                    if attachment_key not in attachment_counter:
-                        attachment_counter[attachment_key] = 1
-                    else:
-                        attachment_counter[attachment_key] += 1
-
-                    # Add numbering to the filename only if there are duplicates
+                    attachment_counter[attachment_key] = attachment_counter.get(attachment_key, 0) + 1
                     attachment_count = attachment_counter[attachment_key]
-                    if attachment_count > 1:
-                        if ext:
-                            attachment_filename = f"{name}_{attachment_count-1}_{invoice_id}.{ext}"
-                        else:
-                            attachment_filename = f"{name}_{attachment_count-1}_{invoice_id}"
+
+                    # Decide whether to append the invoice_id or not, and add numbering if necessary
+                    if name == invoice_id:
+                        # Don't append invoice_id if name matches invoice_id, only number duplicates
+                        attachment_filename = f"{name}_{attachment_count - 1}.{ext}" if attachment_count > 1 else att.name
                     else:
-                        # No numbering if this is the first occurrence
-                        if ext:
-                            attachment_filename = f"{name}_{invoice_id}.{ext}"
-                        else:
-                            attachment_filename = f"{name}_{invoice_id}"
+                        # Append invoice_id and number duplicates
+                        filename_base = f"{name}_{attachment_count - 1}_{invoice_id}" if attachment_count > 1 else f"{name}_{invoice_id}"
+                        attachment_filename = f"{filename_base}.{ext}" if ext else filename_base
+
                     # Write the attachment to the zip
                     zip_file.writestr(sanitize_filename(attachment_filename), base64.b64decode(att.datas))
             self.checkpoint("Dokumente written to zip, start closing")
