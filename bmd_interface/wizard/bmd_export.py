@@ -219,6 +219,9 @@ class AccountBmdExport(models.TransientModel):
             if line.company_id.id != date_form.company.id:
                 continue
 
+            if line.move_id.id in move_ids:
+                continue
+
             belegdatum = line.date
             if date_form.period_date_from > belegdatum or belegdatum > date_form.period_date_to:
                 continue
@@ -315,14 +318,17 @@ class AccountBmdExport(models.TransientModel):
                     betrag = -line.credit  # Haben Buchungen müssen negativ sein
                 else:
                     betrag = line.debit
+                #konto = line.account_id.code
 
-                konto = line.account_id.code
-                gkonto = line.payment_id.outstanding_account_id.code
+                for invoice_line in line.move_id.invoice_line_ids:
+                    if line.move_id.id == invoice_line.move_id.id and konto != invoice_line.account_id.code:
+                        gkonto = invoice_line.account_id.code
+
+                #gkonto = line.payment_id.outstanding_account_id.code
+                move_ids.add(line.move_id.id)
 
             #special logic for SOs
             if buchsymbol == 'SO':
-                if line.move_id.id in move_ids:
-                    continue
                 if line.debit > 0:
                     buchcode = 1
                     haben_buchung = False
