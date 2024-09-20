@@ -254,12 +254,14 @@ class AccountBmdExport(models.TransientModel):
             partner_id = ''
 
             attachments = self.env['ir.attachment'].search([])
+            attachment_counter = {}
             for att in attachments:
                 if move_id == att.res_id and dokument == '' and att.id not in docs:
-                    dokument = att.name
+                    dokument, attachment_counter = self.changeFileName(att, attachment_counter)
                     docs.append(att.id)
                 elif move_id == att.res_id and att.id not in docs:
-                    additional_documents.append({'document': att.name})
+                    document_tmp, attachment_counter = self.changeFileName(att, attachment_counter)
+                    additional_documents.append({'document': document_tmp})
                     docs.append(att.id)
 
             #special logic for ARs
@@ -470,31 +472,7 @@ class AccountBmdExport(models.TransientModel):
             if date_form.documents is True:
                 attachment_counter = {}
                 for att in self.export_attachments():
-                    # Fetch the invoice name from account.move
-                    invoice_record = self.env['account.move'].search([('id', '=', att.res_id)])
-                    invoice_id = invoice_record.name.replace('/', '_') if invoice_record else 'no_invoice_id'
-
-                    # Extract the base name (without extension) of the attachment
-                    if '.' in att.name:
-                        name, ext = att.name.rsplit('.', 1)
-                    else:
-                        name, ext = att.name, ''  # No extension case
-
-                    # Create a unique key for this invoice and attachment name (base)
-                    attachment_key = (invoice_id, name)
-
-                    # Initialize or increment the count for the current invoice and attachment name
-                    attachment_counter[attachment_key] = attachment_counter.get(attachment_key, 0) + 1
-                    attachment_count = attachment_counter[attachment_key]
-
-                    # Decide whether to append the invoice_id or not, and add numbering if necessary
-                    if name == invoice_id:
-                        # Don't append invoice_id if name matches invoice_id, only number duplicates
-                        attachment_filename = f"{name}_{attachment_count - 1}.{ext}" if attachment_count > 1 else att.name
-                    else:
-                        # Append invoice_id and number duplicates
-                        filename_base = f"{name}_{attachment_count - 1}_{invoice_id}" if attachment_count > 1 else f"{name}_{invoice_id}"
-                        attachment_filename = f"{filename_base}.{ext}" if ext else filename_base
+                    attachment_filename, attachment_counter = self.changeFileName(att, attachment_counter)
 
                     # Write the attachment to the zip
                     zip_file.writestr(sanitize_filename(attachment_filename), base64.b64decode(att.datas))
@@ -502,3 +480,31 @@ class AccountBmdExport(models.TransientModel):
         zip_buffer.seek(0)
         self.checkpoint("Finished combining to zip")
         return zip_buffer
+
+    def changeFileName(self, att, attachment_counter):
+        invoice_record = self.env['account.move'].search([('id', '=', att.res_id)])
+        invoice_id = invoice_record.name.replace('/', '_') if invoice_record else 'no_invoice_id'
+
+        # Extract the base name (without extension) of the attachment
+        if '.' in att.name:
+            name, ext = att.name.rsplit('.', 1)
+        else:
+            name, ext = att.name, ''  # No extension case
+
+        # Create a unique key for this invoice and attachment name (base)
+        attachment_key = (invoice_id, name)
+
+        # Initialize or increment the count for the current invoice and attachment name
+        attachment_counter[attachment_key] = attachment_counter.get(attachment_key, 0) + 1
+        attachment_count = attachment_counter[attachment_key]
+
+        # Decide whether to append the invoice_id or not, and add numbering if necessary
+        if name == invoice_id:
+            # Don't append invoice_id if name matches invoice_id, only number duplicates
+            attachment_filename = f"{name}_{attachment_count - 1}.{ext}" if attachment_count > 1 else att.name
+        else:
+            # Append invoice_id and number duplicates
+            filename_base = f"{name}_{attachment_count - 1}_{invoice_id}" if attachment_count > 1 else f"{name}_{invoice_id}"
+            attachment_filename = f"{filename_base}.{ext}" if ext else filename_base
+        return attachment_filename, attachment_counter
+
