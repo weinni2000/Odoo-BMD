@@ -353,6 +353,9 @@ class AccountBmdExport(models.TransientModel):
             betrag = commercial_round_3_digits(betrag)
             steuer = commercial_round_3_digits(steuer)
 
+            if konto == gkonto:
+                continue
+
             result_data.append(
                 {'satzart': satzart, 'konto': konto, 'gKonto': gkonto, 'belegnr': belegnr, 'belegdatum': belegdatum,
                  'steuercode': steuercode, 'buchcode': buchcode, 'betrag': replace_dot_with_comma(betrag),
