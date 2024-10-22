@@ -31,28 +31,44 @@ class CsvDownloadController(http.Controller):
         return response
 
 
-def commercial_round_3_digits(number):
-    # Schritt 1: Multipliziere mit 1000
-    number *= 1000
+# def commercial_round_3_digits(number):
+    # # Schritt 1: Multipliziere mit 1000
+    # number *= 1000
+    #
+    # # Extrahiere die dritte und vierte Dezimalstelle
+    # dritte_dezimal = int(number) % 10
+    # vierte_dezimal = int(number * 10) % 10
+    #
+    # # Schritt 2: Kaufmännisches Runden
+    # if vierte_dezimal < 5:
+    #     number = math.floor(number)
+    # elif vierte_dezimal > 5:
+    #     number = math.ceil(number)
+    # else:
+    #     # Schritt 3: Runde zur nächsten geraden Zahl, wenn vierte Dezimalstelle genau 5 ist
+    #     if dritte_dezimal % 2 == 0:  # Gerade Zahl
+    #         number = math.floor(number)
+    #     else:  # Ungerade Zahl
+    #         number = math.ceil(number)
+    #
+    # # Teile durch 1000, um das Ergebnis zu normalisieren
+    # return number / 1000
 
-    # Extrahiere die dritte und vierte Dezimalstelle
-    dritte_dezimal = int(number) % 10
-    vierte_dezimal = int(number * 10) % 10
+def removeSpecialCharacter(name):
+    tpl: tuple = (
+        ('ü', "ue"), ('Ü', "Ue"), ('ä', "ae"), ('Ä', "Ae"), ("ö", "oe"),
+        ('Ö', "Oe"), ('\n', ' '), ("  ", ' ')
+        # (',', ' '), ('!', ' '), ('?', ' '), (':', ' '), (';', ' '),
+        # ('-', ' '), ('_', ' '), (')', ' '), ('(', ' '), ('ß', "ss"),
+    )
+    _logger.info(name)
+    for item1, item2 in tpl:
+        name = name.replace(item1, item2)
 
-    # Schritt 2: Kaufmännisches Runden
-    if vierte_dezimal < 5:
-        number = math.floor(number)
-    elif vierte_dezimal > 5:
-        number = math.ceil(number)
-    else:
-        # Schritt 3: Runde zur nächsten geraden Zahl, wenn vierte Dezimalstelle genau 5 ist
-        if dritte_dezimal % 2 == 0:  # Gerade Zahl
-            number = math.floor(number)
-        else:  # Ungerade Zahl
-            number = math.ceil(number)
+    # Sonderzeichen entfernen
+    name = re.sub(r'[^A-Za-z0-9_.()-]', '', name)
 
-    # Teile durch 1000, um das Ergebnis zu normalisieren
-    return number / 1000
+    return name
 
 def sanitize_filename(filename):
     if '.' in filename:
@@ -350,8 +366,8 @@ class AccountBmdExport(models.TransientModel):
                 move_ids.add(line.move_id.id)
 
             # Rounding
-            betrag = commercial_round_3_digits(betrag)
-            steuer = commercial_round_3_digits(steuer)
+            betrag = round(betrag,2)
+            steuer = round(steuer,2)
 
             if konto == gkonto:
                 continue
@@ -493,6 +509,12 @@ class AccountBmdExport(models.TransientModel):
             name, ext = att.name.rsplit('.', 1)
         else:
             name, ext = att.name, ''  # No extension case
+
+        _logger.info(att.name)
+
+        att.name= removeSpecialCharacter(att.name)
+
+        _logger.info(att.name)
 
         # Create a unique key for this invoice and attachment name (base)
         attachment_key = (invoice_id, name)
