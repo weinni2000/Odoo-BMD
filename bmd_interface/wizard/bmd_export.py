@@ -15,6 +15,20 @@ from datetime import datetime
 
 from odoo import models, fields, api, http
 
+class AccountingCodesData:
+    customer: object  # The name or identifier of the customer
+    payable_code_added: bool  # Indicates if a payable code has been added
+    receivable_code_added: bool  # Indicates if a receivable code has been added
+    def __init__(self, customer, payable_code_added, receivable_code_added):
+        self.customer = customer
+        self.payable_code_added = payable_code_added
+        self.receivable_code_added = receivable_code_added
+
+    def __eq__(self, other):
+        _logger.info('Comparison:')
+        if other.customer == self.customer and other.payable_code_added == self.payable_code_added and other.receivable_code_added == self.receivable_code_added:
+            return True
+        return False
 
 class CsvDownloadController(http.Controller):
     @http.route('/download', type='http', auth="user")
@@ -90,13 +104,14 @@ class AccountBmdExport(models.TransientModel):
     period_date_from = fields.Date(string="Von:", required=True)
     period_date_to = fields.Date(string="Bis:", required=True)
     company = fields.Many2one('res.company', string="Mandant:", required=True)
+
+    #company = fields.Many2one('res.company',string="Mandant:",required=True,)
+    # default=lambda self: self.env.company.id,
+
     documents = fields.Boolean(string="Dokumente ausgeben?", default=True)
 
     start_time = fields.Float(string="Startzeit", default=time.time())
     checkpointNr = fields.Integer(string="Checkpoint", default=0)
-
-
-
 
     # Prints a checkpoint
     @api.model
@@ -174,15 +189,33 @@ class AccountBmdExport(models.TransientModel):
     @api.model
     def export_customers(self):
 
+
         journal_items = self.get_account_movements()
         date_form = self.env['account.bmd'].search([])[-1]
         accounts = []
+        accounts_data = []
         customers = self.env['res.partner'].search([])
+
+
 
         for line in journal_items:
             for customer in customers:
-                if customer.id == line['partner_id'] and customer not in accounts:
-                    accounts.append(customer)
+                receivable = False
+                payable = False
+
+                #_logger.info(line['konto'])
+                if line['konto'] == '3300' and customer.id == line['partner_id']:
+                    receivable = True
+                    _logger.info('Receivable True')
+                    _logger.info(line['partner_id'])
+                    _logger.info(customer)
+                else:
+                    payable = True
+
+                customer_tmp = AccountingCodesData(customer, receivable, payable)
+
+                if customer.id == line['partner_id'] and customer_tmp not in accounts:
+                    accounts.append(customer_tmp)
 
         # Write to the CSV file
         customer_buffer = io.StringIO()
@@ -190,23 +223,26 @@ class AccountBmdExport(models.TransientModel):
                       'IBAN', 'Zahlungsziel', 'Skonto', 'Skontotage']
         writer = csv.DictWriter(customer_buffer, fieldnames=fieldnames, delimiter=';')
         writer.writeheader()
-        for customer in accounts:
-            writer.writerow({
-                    'Konto-Nr': customer.property_account_receivable_id.code if customer.property_account_receivable_id else '',
-                    'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
-                    'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
-                    'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
-                    'Webseite': customer.website if customer.website else '',
-                    'UID-Nummer': customer.vat if customer.vat else '',
-                    'Land': customer.state_id.code if customer.state_id else '', })
-            # writer.writerow({
-            #         'Konto-Nr': customer.property_account_payable_id.code if customer.property_account_payable_id else '',
-            #         'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
-            #         'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
-            #         'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
-            #         'Webseite': customer.website if customer.website else '',
-            #         'UID-Nummer': customer.vat if customer.vat else '',
-            #         'Land': customer.state_id.code if customer.state_id else '', })
+        for customer_data in accounts:
+            customer = customer_data.customer
+            if customer_data.receivable_code_added:
+                writer.writerow({
+                        'Konto-Nr': customer.property_account_receivable_id.code,
+                        'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
+                        'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
+                        'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
+                        'Webseite': customer.website if customer.website else '',
+                        'UID-Nummer': customer.vat if customer.vat else '',
+                        'Land': customer.state_id.code if customer.state_id else '', })
+            if customer_data.payable_code_added:
+                writer.writerow({
+                        'Konto-Nr': customer.property_account_payable_id.code,
+                        'Name': customer.name if customer.name else '', 'E-Mail': customer.email if customer.email else '',
+                        'Phone': customer.phone if customer.phone else '', 'Ort': customer.city if customer.city else '',
+                        'Straße': customer.street if customer.street else '', 'PLZ': customer.zip if customer.zip else '',
+                        'Webseite': customer.website if customer.website else '',
+                        'UID-Nummer': customer.vat if customer.vat else '',
+                        'Land': customer.state_id.code if customer.state_id else '', })
 
 
         return customer_buffer.getvalue()
