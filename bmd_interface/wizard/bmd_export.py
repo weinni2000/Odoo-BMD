@@ -188,15 +188,10 @@ class AccountBmdExport(models.TransientModel):
     # Returns the customers
     @api.model
     def export_customers(self):
-
-
         journal_items = self.get_account_movements()
         date_form = self.env['account.bmd'].search([])[-1]
         accounts = []
-        accounts_data = []
         customers = self.env['res.partner'].search([])
-
-
 
         for line in journal_items:
             for customer in customers:
@@ -204,18 +199,16 @@ class AccountBmdExport(models.TransientModel):
                 payable = False
 
                 #_logger.info(line['konto'])
-                if line['konto'] == '3300' and customer.id == line['partner_id']:
-                    receivable = True
-                    _logger.info('Receivable True')
-                    _logger.info(line['partner_id'])
-                    _logger.info(customer)
-                else:
-                    payable = True
+                if customer.id == line['partner_id']:
+                    if line['konto'].startswith('33'):
+                        receivable = True
+                    elif line['konto'].startswith('20') or line['konto'].startswith('21'):
+                        payable = True
 
-                customer_tmp = AccountingCodesData(customer, receivable, payable)
+                    customer_tmp = AccountingCodesData(customer, receivable, payable)
 
-                if customer.id == line['partner_id'] and customer_tmp not in accounts:
-                    accounts.append(customer_tmp)
+                    if customer_tmp not in accounts:
+                        accounts.append(customer_tmp)
 
         # Write to the CSV file
         customer_buffer = io.StringIO()
