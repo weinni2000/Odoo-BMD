@@ -277,6 +277,9 @@ class AccountBmdExport(models.TransientModel):
             prozent = line.tax_ids.amount
             steuer = line.price_total - line.price_subtotal
             belegnr = line.move_id.name
+            reference=''
+            if line.move_id.move_type == 'in_invoice':
+                reference = line.move_id.ref if line.move_id and line.move_id.ref else ''
             text = line.name
             buchsymbol = buchsymbol_mapping.get(line.journal_id.type, '')
             if (steuer != 0) and (line.tax_ids.name is not False):
@@ -406,14 +409,14 @@ class AccountBmdExport(models.TransientModel):
                  'steuercode': steuercode, 'buchcode': buchcode, 'betrag': replace_dot_with_comma(betrag),
                  'prozent': replace_dot_with_comma(prozent),
                  'steuer': replace_dot_with_comma(steuer), 'fwbetrag': replace_dot_with_comma(fwbetrag),
-                 'fwsteuer': replace_dot_with_comma(fwsteuer), 'waehrung': waehrung, 'text': text, 'buchsymbol': buchsymbol,
+                 'fwsteuer': replace_dot_with_comma(fwsteuer), 'waehrung': waehrung, 'extbelegnr': reference, 'text': text, 'buchsymbol': buchsymbol,
                  'move_id': move_id, 'dokument': sanitize_filename(dokument), 'partner_id': partner_id})
 
             if additional_documents:
                 for doc in additional_documents:
                     result_data.append({
                         'satzart': '5', 'konto': '', 'gKonto': '', 'belegnr': '', 'belegdatum': '', 'steuercode': '',
-                        'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'text': '', 'buchsymbol': '',
+                        'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'extbelegnr': '', 'buchsymbol': '',
                         'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
 
         #self.checkpoint("Finished journal_items loop")
@@ -447,7 +450,7 @@ class AccountBmdExport(models.TransientModel):
     def export_account_movements(self):
         csvBuffer = io.StringIO()
         fieldnames = ['satzart', 'konto', 'gKonto', 'belegnr', 'belegdatum', 'steuercode', 'buchcode', 'betrag',
-                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'text', 'buchsymbol', 'dokument']
+                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'extbelegnr', 'text', 'extbelegnr', 'buchsymbol', 'dokument']
         writer = csv.DictWriter(csvBuffer, fieldnames=fieldnames, delimiter=';')
 
         writer.writeheader()
