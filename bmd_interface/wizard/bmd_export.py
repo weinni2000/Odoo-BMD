@@ -145,7 +145,7 @@ class AccountBmdExport(models.TransientModel):
         pattern = r"BMDSC\d{3}$"
 
         for acc in accounts:
-            if acc.company_id.id != date_form.company.id:
+            if date_form.company.id not in acc.company_ids.ids:
                 continue
             kontoart_mapping = {'asset': 1, 'equity': 2, 'liability': 2, 'expense': 3, 'income': 4}
             kontoart = kontoart_mapping.get(acc.internal_group, '')
