@@ -561,7 +561,7 @@ class AccountBmdExport(models.TransientModel):
             attachment_filename = f"{name}_{attachment_count - 1}.{ext}" if attachment_count > 1 else att.name
         else:
             # Append invoice_id and number duplicates
-            filename_base = f"{name}_{attachment_count - 1}_{invoice_id}" if attachment_count > 1 else f"{name}_{invoice_id}"
+            filename_base = f"{invoice_id}_{name}_{attachment_count - 1}" if attachment_count > 1 else f"{invoice_id}_{name}"
             attachment_filename = f"{filename_base}.{ext}" if ext else filename_base
         return attachment_filename, attachment_counter
 
