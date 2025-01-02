@@ -276,7 +276,7 @@ class AccountBmdExport(models.TransientModel):
             konto = line.account_id.code
             prozent = line.tax_ids.amount
             steuer = line.price_total - line.price_subtotal
-            belegnr = line.move_id.name
+            belegnr = line.move_id.name if line.move_id.name else '/'
             reference=''
             if line.move_id.move_type == 'in_invoice':
                 reference = line.move_id.ref if line.move_id and line.move_id.ref else ''
