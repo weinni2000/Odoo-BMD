@@ -442,8 +442,17 @@ class AccountBmdExport(models.TransientModel):
             ('date', '>=', date_form.period_date_from),
             ('date', '<=', date_form.period_date_to)
         ])
-        move_ids = [item.move_id.id for item in journal_items]
-        attachments = self.env['ir.attachment'].search([('res_id', 'in', move_ids), ('res_model', '=', 'account.move')])
+        # move_ids = [item.move_id.id for item in journal_items]
+        # attachments = self.env['ir.attachment'].search([('res_id', 'in', move_ids), ('res_model', '=', 'account.move')])
+        # return attachments
+        attachments = []
+
+        move_ids = list({item.move_id for item in journal_items})
+        for move in move_ids:
+            if (move.invoice_pdf_report_id.name != False):
+                attachments.append(move.invoice_pdf_report_id)
+                _logger.info(move.invoice_pdf_report_id.name)
+
         return attachments
 
     # Exports the booking lines
