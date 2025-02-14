@@ -416,7 +416,7 @@ class AccountBmdExport(models.TransientModel):
                 for doc in additional_documents:
                     result_data.append({
                         'satzart': '5', 'konto': '', 'gKonto': '', 'belegnr': '', 'belegdatum': '', 'steuercode': '',
-                        'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'extbelegnr': '', 'buchsymbol': '',
+                        'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'buchsymbol': '',
                         'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
 
         #self.checkpoint("Finished journal_items loop")
@@ -459,7 +459,7 @@ class AccountBmdExport(models.TransientModel):
     def export_account_movements(self):
         csvBuffer = io.StringIO()
         fieldnames = ['satzart', 'konto', 'gKonto', 'belegnr', 'belegdatum', 'steuercode', 'buchcode', 'betrag',
-                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'extbelegnr', 'text', 'extbelegnr', 'buchsymbol', 'dokument']
+                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'extbelegnr', 'text', 'buchsymbol', 'dokument']
         writer = csv.DictWriter(csvBuffer, fieldnames=fieldnames, delimiter=';')
 
         writer.writeheader()
