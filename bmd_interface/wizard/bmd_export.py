@@ -303,19 +303,7 @@ class AccountBmdExport(models.TransientModel):
             attachment_counter = {}
             attachment_name = ''
 
-            # Code for exporting all files
-            # attachments = self.env['ir.attachment'].search([])
-            # for att in attachments:
-            #     if move_id == att.res_id and dokument == '' and att.id not in docs:
-            #         dokument, attachment_counter = self.changeFileName(att, attachment_counter)
-            #         docs.append(att.id)
-            #     elif move_id == att.res_id and att.id not in docs:
-            #         document_tmp, attachment_counter = self.changeFileName(att, attachment_counter)
-            #         additional_documents.append({'document': document_tmp})
-            #         docs.append(att.id)
-
-            if (move.invoice_pdf_report_id.name != False):
-                attachment_name, attachment_counter = self.changeFileName(move.invoice_pdf_report_id, attachment_counter)
+            attachments = self.env['ir.attachment'].search([])
 
             #special logic for ARs
             if buchsymbol == 'AR':
@@ -333,6 +321,8 @@ class AccountBmdExport(models.TransientModel):
                     betrag = -betrag
                 else:
                     steuer = -steuer
+                if (move.invoice_pdf_report_id.name != False):
+                    attachment_name, attachment_counter = self.changeFileName(move.invoice_pdf_report_id, attachment_counter)
 
             #special logic for ERs
             if buchsymbol == 'ER':
@@ -350,6 +340,14 @@ class AccountBmdExport(models.TransientModel):
                     steuer = -steuer
                 else:
                     betrag = -betrag
+                for att in attachments:
+                    if move_id == att.res_id and attachment_name == '' and att.id not in docs:
+                        attachment_name, attachment_counter = self.changeFileName(att, attachment_counter)
+                        docs.append(att.id)
+                    elif move_id == att.res_id and att.id not in docs:
+                        document_tmp, attachment_counter = self.changeFileName(att, attachment_counter)
+                        additional_documents.append({'document': document_tmp})
+                        docs.append(att.id)
 
             #special logic for foreign currency ERs
             if buchsymbol == 'ER' and line.move_id.currency_id != line.company_id.currency_id:
@@ -417,13 +415,12 @@ class AccountBmdExport(models.TransientModel):
                  'fwsteuer': replace_dot_with_comma(fwsteuer), 'waehrung': waehrung, 'extbelegnr': reference, 'text': text, 'buchsymbol': buchsymbol,
                  'move_id': move_id, 'dokument': sanitize_filename(attachment_name), 'partner_id': partner_id})
 
-            # Code for adding additional attachments
-            # if additional_documents:
-            #     for doc in additional_documents:
-            #         result_data.append({
-            #             'satzart': '5', 'konto': '', 'gKonto': '', 'belegnr': '', 'belegdatum': '', 'steuercode': '',
-            #             'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'buchsymbol': '',
-            #             'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
+            if additional_documents:
+                for doc in additional_documents:
+                    result_data.append({
+                        'satzart': '5', 'konto': '', 'gKonto': '', 'belegnr': '', 'belegdatum': '', 'steuercode': '',
+                        'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'buchsymbol': '',
+                        'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
 
         #self.checkpoint("Finished journal_items loop")
         # Remove tax lines and haben buchung
@@ -452,12 +449,14 @@ class AccountBmdExport(models.TransientModel):
         # attachments = self.env['ir.attachment'].search([('res_id', 'in', move_ids), ('res_model', '=', 'account.move')])
         # return attachments
         attachments = []
-
         move_ids = list({item.move_id for item in journal_items})
         for move in move_ids:
-            if (move.invoice_pdf_report_id.name != False):
-                attachments.append(move.invoice_pdf_report_id)
-                _logger.info(move.invoice_pdf_report_id.name)
+            if move.journal_id.type == 'sale':
+                if (move.invoice_pdf_report_id.name != False):
+                    attachments.append(move.invoice_pdf_report_id)
+                    _logger.info(move.invoice_pdf_report_id.name)
+            if move.journal_id.type == 'purchase':
+                attachments.extend(self.env['ir.attachment'].search([('res_id', '=', move.id), ('res_model', '=', 'account.move')]))
 
         return attachments
 
