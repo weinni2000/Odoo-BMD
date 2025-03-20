@@ -25,7 +25,6 @@ class AccountingCodesData:
         self.receivable_code_added = receivable_code_added
 
     def __eq__(self, other):
-        _logger.info('Comparison:')
         if other.customer == self.customer and other.payable_code_added == self.payable_code_added and other.receivable_code_added == self.receivable_code_added:
             return True
         return False
@@ -75,7 +74,6 @@ def removeSpecialCharacter(name):
         # (',', ' '), ('!', ' '), ('?', ' '), (':', ' '), (';', ' '),
         # ('-', ' '), ('_', ' '), (')', ' '), ('(', ' '), ('ß', "ss"),
     )
-    _logger.info(name)
     for item1, item2 in tpl:
         name = name.replace(item1, item2)
 
@@ -188,7 +186,7 @@ class AccountBmdExport(models.TransientModel):
     # Returns the customers
     @api.model
     def export_customers(self):
-        journal_items = self.get_account_movements()
+        journal_items = self.get_account_movements
         date_form = self.env['account.bmd'].search([])[-1]
         accounts = []
         customers = self.env['res.partner'].search([])
@@ -198,7 +196,6 @@ class AccountBmdExport(models.TransientModel):
                 receivable = False
                 payable = False
 
-                #_logger.info(line['konto'])
                 if customer.id == line['partner_id']:
                     if line['konto'].startswith('33'):
                         receivable = True
@@ -241,6 +238,7 @@ class AccountBmdExport(models.TransientModel):
         return customer_buffer.getvalue()
 
     # Returns the booking lines
+    @property
     def get_account_movements(self):
         gkonto = ""
 
@@ -275,7 +273,25 @@ class AccountBmdExport(models.TransientModel):
             belegdatum = date_formatter(belegdatum)
             konto = line.account_id.code
             prozent = line.tax_ids.amount
+
+            steuer = 0
+
+            #     tax_lines = self.env['account.move.line'].search([
+            #         ('move_id', '=', line.move_id.id),
+            #         ('tax_line_id', '!=', False)  # Nur Steuerbuchungen
+            #     ])
+            #            #     # for tax_line in tax_lines[:2]:  # Get the first two elements
+            #     #     _logger.info(
+            #     #         f"ID: {tax_line.id}, Name: {tax_line.name}, Amount: {tax_line.debit - tax_line.credit}, Tax: {tax_line.tax_line_id.name}")
+
+            # else:
             steuer = line.price_total - line.price_subtotal
+
+            # Spezielle Logik für Innergemeinschaftlichen Erwerb
+            if steuer == 0 and prozent != 0:
+                _logger.info('IGE if enterend')
+                steuer = line.price_total * (prozent/100)
+
             belegnr = line.move_id.name if line.move_id.name else '/'
             reference=''
             if line.move_id.move_type == 'in_invoice':
@@ -400,6 +416,12 @@ class AccountBmdExport(models.TransientModel):
 
                 move_ids.add(line.move_id.id)
 
+            if line.price_total == line.price_subtotal and steuer != 0:
+                if betrag < 0:
+                    betrag -= abs(steuer)  # Always subtract the absolute value if betrag is negative
+                else:
+                    betrag += abs(steuer)  # Always add the absolute value if betrag is positive or 0
+
             # Rounding
             betrag = round(betrag,2)
             steuer = round(steuer,2)
@@ -422,18 +444,6 @@ class AccountBmdExport(models.TransientModel):
                         'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'buchsymbol': '',
                         'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
 
-        #self.checkpoint("Finished journal_items loop")
-        # Remove tax lines and haben buchung
-        #return_data = []
-        #seen_move_ids = set()
-        #for data in result_data:
-        #    if data['move_id'] not in seen_move_ids and (
-        #            data['buchsymbol'] in ('ER', 'AR', 'GU')):
-        #        return_data.append(data)
-        #        seen_move_ids.add(data['move_id'])
-        #    elif data['move_id'] == '':
-        #        return_data.append(data)
-
         return_data = result_data
         return return_data
 
@@ -454,7 +464,6 @@ class AccountBmdExport(models.TransientModel):
             if move.journal_id.type == 'sale':
                 if (move.invoice_pdf_report_id.name != False):
                     attachments.append(move.invoice_pdf_report_id)
-                    _logger.info(move.invoice_pdf_report_id.name)
             if move.journal_id.type == 'purchase':
                 attachments.extend(self.env['ir.attachment'].search([('res_id', '=', move.id), ('res_model', '=', 'account.move')]))
 
@@ -468,7 +477,7 @@ class AccountBmdExport(models.TransientModel):
         writer = csv.DictWriter(csvBuffer, fieldnames=fieldnames, delimiter=';')
 
         writer.writeheader()
-        for row in self.get_account_movements():
+        for row in self.get_account_movements:
             del row['partner_id']
             del row['move_id']
             cleaned_row = {key: value.replace('\n', ' ') if isinstance(value, str) else value for key, value in
@@ -548,7 +557,14 @@ class AccountBmdExport(models.TransientModel):
 
     def changeFileName(self, att, attachment_counter):
         invoice_record = self.env['account.move'].search([('id', '=', att.res_id)])
-        invoice_id = invoice_record.name.replace('/', '_') if invoice_record else 'no_invoice_id'
+
+        # replaced only in version 18
+        invoice_id = 'no_invoice_id'
+
+        if invoice_record and hasattr(invoice_record, 'name') and isinstance(invoice_record.name, str) and invoice_record.name:
+            invoice_id = invoice_record.name.replace('/', '_')
+
+        #invoice_id = invoice_record.name.replace('/', '_') if invoice_record else 'no_invoice_id'
 
         # Extract the base name (without extension) of the attachment
         if '.' in att.name:
@@ -556,11 +572,7 @@ class AccountBmdExport(models.TransientModel):
         else:
             name, ext = att.name, ''  # No extension case
 
-        _logger.info(att.name)
-
         att.name= removeSpecialCharacter(att.name)
-
-        _logger.info(att.name)
 
         # Create a unique key for this invoice and attachment name (base)
         attachment_key = (invoice_id, name)
