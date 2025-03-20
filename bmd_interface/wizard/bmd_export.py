@@ -270,6 +270,7 @@ class AccountBmdExport(models.TransientModel):
                 continue
 
             #general fields
+            uidnr = line.partner_id.vat if line.partner_id.vat else '-'
             belegdatum = date_formatter(belegdatum)
             konto = line.account_id.code
             prozent = line.tax_ids.amount
@@ -435,14 +436,14 @@ class AccountBmdExport(models.TransientModel):
                  'prozent': replace_dot_with_comma(prozent),
                  'steuer': replace_dot_with_comma(steuer), 'fwbetrag': replace_dot_with_comma(fwbetrag),
                  'fwsteuer': replace_dot_with_comma(fwsteuer), 'waehrung': waehrung, 'extbelegnr': reference, 'text': text, 'buchsymbol': buchsymbol,
-                 'move_id': move_id, 'dokument': sanitize_filename(attachment_name), 'partner_id': partner_id})
+                 'move_id': move_id, 'dokument': sanitize_filename(attachment_name), 'uidnr': uidnr, 'partner_id': partner_id})
 
             if additional_documents:
                 for doc in additional_documents:
                     result_data.append({
                         'satzart': '5', 'konto': '', 'gKonto': '', 'belegnr': '', 'belegdatum': '', 'steuercode': '',
                         'buchcode': '', 'betrag': '', 'prozent': '', 'steuer': '', 'fwbetrag': '', 'fwsteuer': '', 'waehrung': '', 'extbelegnr': '', 'text': '', 'buchsymbol': '',
-                        'move_id': '', 'dokument': sanitize_filename(doc['document']), 'partner_id': partner_id})
+                        'move_id': '', 'dokument': sanitize_filename(doc['document']), 'uidnr': '', 'partner_id': partner_id})
 
         return_data = result_data
         return return_data
@@ -473,7 +474,7 @@ class AccountBmdExport(models.TransientModel):
     def export_account_movements(self):
         csvBuffer = io.StringIO()
         fieldnames = ['satzart', 'konto', 'gKonto', 'belegnr', 'belegdatum', 'steuercode', 'buchcode', 'betrag',
-                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'extbelegnr', 'text', 'buchsymbol', 'dokument']
+                      'prozent', 'steuer', 'fwbetrag', 'fwsteuer', 'waehrung', 'extbelegnr', 'text', 'buchsymbol', 'dokument', 'uidnr']
         writer = csv.DictWriter(csvBuffer, fieldnames=fieldnames, delimiter=';')
 
         writer.writeheader()
