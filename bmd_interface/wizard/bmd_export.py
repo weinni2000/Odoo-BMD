@@ -298,7 +298,7 @@ class AccountBmdExport(models.TransientModel):
                 reference = line.move_id.ref if line.move_id and line.move_id.ref else ''
             text = line.name
             buchsymbol = buchsymbol_mapping.get(line.journal_id.type, '')
-            if (steuer != 0) and (line.tax_ids.name is not False):
+            if (line.tax_ids.name is not False):
                 steuercode_before_cut = line.tax_ids.name
                 pattern = r"BMDSC\d{3}$"
                 if re.search(pattern, steuercode_before_cut):
@@ -416,11 +416,11 @@ class AccountBmdExport(models.TransientModel):
 
                 move_ids.add(line.move_id.id)
 
-            if line.price_total == line.price_subtotal and steuer != 0:
-                if betrag < 0:
-                    betrag -= abs(steuer)  # Always subtract the absolute value if betrag is negative
-                else:
-                    betrag += abs(steuer)  # Always add the absolute value if betrag is positive or 0
+            #if line.price_total == line.price_subtotal and steuer != 0:
+            #    if betrag < 0:
+            #        betrag -= abs(steuer)  # Always subtract the absolute value if betrag is negative
+            #    else:
+            #        betrag += abs(steuer)  # Always add the absolute value if betrag is positive or 0
 
             # Rounding
             betrag = round(betrag,2)
