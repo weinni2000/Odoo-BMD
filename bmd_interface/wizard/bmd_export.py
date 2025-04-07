@@ -240,7 +240,6 @@ class AccountBmdExport(models.TransientModel):
     # Returns the booking lines
     @property
     def get_account_movements(self):
-        gkonto = ""
 
         # date formatter from yyyy-mm-dd to dd.mm.yyyy
         def date_formatter(date):
@@ -259,6 +258,7 @@ class AccountBmdExport(models.TransientModel):
         #self.checkpoint("Start journal_items loop")
         for line in journal_items:
 
+            gkonto = ""
             if line.company_id.id != date_form.company.id:
                 continue
 
@@ -399,6 +399,15 @@ class AccountBmdExport(models.TransientModel):
 
             #special logic for SOs
             if buchsymbol == 'SO':
+
+                so_lines = self.env['account.move.line'].search([('move_id.id', '=', line.move_id.id)])
+                main_line = max(so_lines, key=lambda x: x.price_total)
+
+                if line.id == main_line.id:
+                    konto = main_line.account_id.code
+                else:
+                    gkonto = main_line.account_id.code
+
                 if line.debit > 0:
                     buchcode = 1
                     haben_buchung = False
@@ -411,11 +420,11 @@ class AccountBmdExport(models.TransientModel):
                 else:
                     betrag = line.debit
 
-                for invoice_line in line.move_id.invoice_line_ids:
-                    if line.move_id.id == invoice_line.move_id.id and konto != invoice_line.account_id.code:
-                        gkonto = invoice_line.account_id.code
+                # for invoice_line in line.move_id.invoice_line_ids:
+                #     if line.move_id.id == invoice_line.move_id.id and konto != invoice_line.account_id.code:
+                #         gkonto = invoice_line.account_id.code
 
-                move_ids.add(line.move_id.id)
+                #move_ids.add(line.move_id.id)
 
             # Änderung 25.3 Steuer darf nicht zu Rechungsbetrag dazugefügt werden
             # if line.price_total == line.price_subtotal and steuer != 0:
