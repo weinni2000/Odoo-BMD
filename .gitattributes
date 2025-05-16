@@ -1,0 +1,2 @@
+*.pyc binary
+*.pyc -diff -merge
