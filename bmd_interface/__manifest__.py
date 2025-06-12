@@ -3,6 +3,7 @@
 {
     'name': 'BMD-Export',
     'author': 'it-fact GmbH',
+    'version": "18.0.1.1',
     'website': 'https://it-fact.com',
     'category': 'Accounting',
     'summary': 'Export von Daten für BMD',
