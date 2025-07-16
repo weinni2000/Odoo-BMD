@@ -300,14 +300,14 @@ class AccountBmdExport(models.TransientModel):
             buchsymbol = buchsymbol_mapping.get(line.journal_id.type, '')
 
             if (line.tax_ids.name is not False):
-                steuercode_before_cut = line.tax_ids.name
+                steuercode_before_cut = line.tax_ids.description
                 pattern = r"BMDSC\d{3}$"
                 if re.search(pattern, steuercode_before_cut):
                     steuercode = int(steuercode_before_cut[-3:])
                 else:
-                    steuercode = "2"
+                    steuercode = "0"
             else:
-                steuercode = "2"
+                steuercode = "0"
 
             satzart = 0
             fwbetrag = ''
