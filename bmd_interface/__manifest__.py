@@ -13,7 +13,7 @@
     'data': [
         'wizard/bmd_export.xml',
         'security/ir.model.access.csv'
-    ]
+    ],
     "images": ["images/connect.png"],
     "support": "o@it-fact.com",
     "maintainer": "it-fact GmbH",
