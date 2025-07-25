@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
-    'name': 'BMD-Export',
+    'name': 'BMD-Schnittstelle',
     'author': 'it-fact GmbH',
     'version': '18.0.1.2',
     'website': 'https://it-fact.com',
