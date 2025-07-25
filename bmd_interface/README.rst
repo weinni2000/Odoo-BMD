@@ -1,5 +1,5 @@
 
-BMD-Schnittstelle
+BMD-Interface
 =============================
 BMD-compatible export module for Austrian accounting data in Odoo 18.
 
